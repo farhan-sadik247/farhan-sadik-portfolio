@@ -7,12 +7,23 @@ import Image from 'next/image';
 import { HeroBackground } from './HeroBackground';
 import { ScrollParallax } from '../common/ScrollFx';
 import { RESUME_URL } from '@/data/navigation';
+import { skillIcons } from '@/data/skillIcons';
 
 const socials = [
   { href: 'https://github.com/farhan-sadik247', label: 'Md. Farhan Sadik on GitHub', icon: <FaGithub size={22} /> },
   { href: 'https://www.linkedin.com/in/farhan-sadik247/', label: 'Md. Farhan Sadik on LinkedIn', icon: <FaLinkedin size={22} /> },
   { href: 'mailto:md.farhan.sadik.578@gmail.com', label: 'Email Md. Farhan Sadik', icon: <Mail size={22} /> },
 ];
+
+/** Skills that drift through the background as stars. Phones show only the first 8. */
+const starSkills = [
+  'React', 'Python', 'Angular', 'AWS', 'Next.js', 'Firebase', 'TypeScript', 'Docker',
+  'Node.js', 'PostgreSQL', 'MongoDB', 'Tailwind CSS', 'Git', 'Prisma', 'JavaScript', 'Express.js',
+];
+const starIcons = starSkills.map((skill) => {
+  const Icon = skillIcons[skill];
+  return <Icon key={skill} />;
+});
 
 /** Inline link in the intro: accent underline that fills in on hover, small arrow nudges out. */
 function HeroLink({ href, children }: { href: string; children: React.ReactNode }) {
@@ -37,7 +48,7 @@ function HeroLink({ href, children }: { href: string; children: React.ReactNode 
 export function HeroSection() {
   return (
     <section id="home" className="relative min-h-screen flex flex-col pt-28 pb-12 overflow-hidden">
-      <HeroBackground />
+      <HeroBackground icons={starIcons} />
 
       <Container className="relative z-10 my-auto">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
@@ -50,7 +61,7 @@ export function HeroSection() {
               <span className="inline-block py-1 px-3 rounded-full bg-primary/10 text-primary font-medium text-sm mb-4 border border-primary/20">
                 Available for new opportunities
               </span>
-              <h1 className="text-5xl md:text-7xl font-bold tracking-tight text-text-primary">
+              <h1 data-star-quiet className="text-5xl md:text-7xl font-bold tracking-tight text-text-primary">
                 Hi, I&apos;m <span className="text-primary">Md. Farhan Sadik</span>
               </h1>
             </div>
@@ -62,7 +73,7 @@ export function HeroSection() {
             </div>
 
             <div>
-              <p className="text-lg text-text-secondary max-w-xl leading-relaxed">
+              <p data-star-quiet className="text-lg text-text-secondary max-w-xl leading-relaxed">
                 I build healthcare web applications at Neeramoy Digital Services, working across the stack with
                 Angular, React, Next.js, Python, Firebase and AWS. Outside work I build things I&apos;m curious about,
                 like an <HeroLink href="https://shoe-bay247.vercel.app/">AI shopping assistant</HeroLink>, a{' '}
