@@ -2,33 +2,56 @@
 
 import React, { useEffect, useRef } from 'react';
 
-const AREA_PER_STAR = 8500; // one star per this many square CSS px
-const MAX_STARS = 170;
+const AREA_PER_STAR = 13000; // one star per this many square CSS px
+const MAX_STARS = 110;
 const LINK = 115; // stars closer than this are joined by a line
 const ICON_LINK = 165; // skill stars reach a little further, so they anchor the constellations
 const ICON_GAP = 18; // px kept clear between a line's end and a skill icon's centre
-const PHONE_ICONS = 8; // skill stars shown on narrow screens
-const QUIET_FADE = 40; // px over which a skill star dims as it nears [data-star-quiet] text
+const PHONE_ICONS = 4; // skill stars shown on narrow screens
+const ICON_FLOAT = 12; // px a skill star floats around its own spot
+const ICON_TOP = 105; // px kept free under the navbar
+const QUIET_FADE = 40; // px over which the sky dims as it nears a [data-star-quiet] element
 const FALL_SECONDS = 1.3; // how long a falling star is visible
 const FALL_TAIL = 130; // px
 const REACH = 190; // the cursor joins itself to stars within this distance
 
 type Star = { x: number; y: number; vx: number; vy: number; r: number; phase: number; accent: boolean; icon: boolean };
 
-/** Skill stars come first in the list, spread over a loose grid so they never start in a clump. */
-function createStars(width: number, height: number, iconCount: number): Star[] {
-  const cols = Math.max(1, Math.round(Math.sqrt((iconCount * width) / height)));
-  const rows = Math.ceil(iconCount / cols);
-  const icons = Array.from({ length: iconCount }, (_, i) => ({
-    x: (((i % cols) + 0.2 + Math.random() * 0.6) / cols) * width,
-    y: ((Math.floor(i / cols) + 0.2 + Math.random() * 0.6) / rows) * height,
-    vx: (Math.random() - 0.5) * 9,
-    vy: (Math.random() - 0.5) * 9,
-    r: 0,
-    phase: Math.random() * Math.PI * 2,
-    accent: false,
-    icon: true,
-  }));
+type Box = { left: number; right: number; top: number; bottom: number };
+
+/** Distance from a point to the nearest quiet box (0 when inside one). */
+function distanceToQuiet(x: number, y: number, quiet: Box[]) {
+  return quiet.reduce((nearest, q) => {
+    const dx = Math.max(q.left - x, 0, x - q.right);
+    const dy = Math.max(q.top - y, 0, y - q.bottom);
+    return Math.min(nearest, Math.hypot(dx, dy));
+  }, Infinity);
+}
+
+/** Skill stars come first in the list. Each takes the roomiest of many random spots, clear of text and photo. */
+function createStars(width: number, height: number, iconCount: number, quiet: Box[]): Star[] {
+  const icons: Star[] = [];
+  for (let i = 0; i < iconCount; i++) {
+    let best = { x: 0, y: 0, score: -Infinity };
+    for (let n = 0; n < 150; n++) {
+      const x = 35 + Math.random() * (width - 70);
+      const y = ICON_TOP + Math.random() * (height * 0.93 - ICON_TOP);
+      const apart = icons.reduce((d, o) => Math.min(d, Math.hypot(o.x - x, o.y - y)), 400);
+      const room = Math.min(distanceToQuiet(x, y, quiet), QUIET_FADE + ICON_FLOAT);
+      const score = apart + room * 20; // staying clear matters far more than even spacing
+      if (score > best.score) best = { x, y, score };
+    }
+    icons.push({
+      x: best.x,
+      y: best.y,
+      vx: 0,
+      vy: 0,
+      r: 0,
+      phase: Math.random() * Math.PI * 2,
+      accent: false,
+      icon: true,
+    });
+  }
   const count = Math.min(MAX_STARS, Math.round((width * height) / AREA_PER_STAR));
   const dots = Array.from({ length: count }, () => ({
     x: Math.random() * width,
@@ -46,7 +69,8 @@ function createStars(width: number, height: number, iconCount: number): Star[] {
 /**
  * Hero background: a drifting star field. Neighbouring stars join into faint
  * constellations, and the cursor lights up the ones around it. Some of the stars
- * are skill icons: DOM elements moved along with the canvas, so they stay crisp.
+ * are skill icons (DOM elements, so they stay crisp) that float in the open areas.
+ * Everything dims behind [data-star-quiet] elements to keep the copy readable.
  * Every few seconds a single star falls across the sky.
  * Canvas 2D, paused off-screen, a single still frame for reduced motion.
  */
@@ -66,7 +90,7 @@ export function HeroBackground({ icons }: { icons: React.ReactNode[] }) {
     let width = 0;
     let height = 0;
     let stars: Star[] = [];
-    let quiet: { left: number; right: number; top: number; bottom: number }[] = [];
+    let quiet: Box[] = [];
     let colors = { star: '', accent: '' };
     let frame = 0;
     let last = 0;
@@ -87,15 +111,6 @@ export function HeroBackground({ icons }: { icons: React.ReactNode[] }) {
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      // Keep the sky stable when only the height shifts a little (mobile address bar).
-      if (!stars.length || w !== width || Math.abs(h - height) > 150) {
-        stars = createStars(w, h, w < 640 ? Math.min(PHONE_ICONS, iconTotal) : iconTotal);
-      }
-      width = w;
-      height = h;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const origin = canvas.getBoundingClientRect();
       quiet = Array.from(document.querySelectorAll('[data-star-quiet]'), (el) => {
         const q = el.getBoundingClientRect();
@@ -106,6 +121,15 @@ export function HeroBackground({ icons }: { icons: React.ReactNode[] }) {
           bottom: q.bottom - origin.top,
         };
       });
+      // Keep the sky stable when only the height shifts a little (mobile address bar).
+      if (!stars.length || w !== width || Math.abs(h - height) > 150) {
+        stars = createStars(w, h, w < 640 ? Math.min(PHONE_ICONS, iconTotal) : iconTotal, quiet);
+      }
+      width = w;
+      height = h;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       // Skill stars left out at this width stay hidden.
       iconRefs.current.forEach((el, i) => {
         if (el && !stars[i]?.icon) el.style.opacity = '0';
@@ -113,15 +137,8 @@ export function HeroBackground({ icons }: { icons: React.ReactNode[] }) {
     };
 
     /** 1 in open sky, easing down to 0.25 behind text so the copy stays readable. */
-    const clearance = (x: number, y: number) => {
-      let nearest = QUIET_FADE;
-      for (const q of quiet) {
-        const dx = Math.max(q.left - x, 0, x - q.right);
-        const dy = Math.max(q.top - y, 0, y - q.bottom);
-        nearest = Math.min(nearest, Math.hypot(dx, dy));
-      }
-      return 0.25 + 0.75 * (nearest / QUIET_FADE);
-    };
+    const clearance = (x: number, y: number) =>
+      0.25 + 0.75 * (Math.min(distanceToQuiet(x, y, quiet), QUIET_FADE) / QUIET_FADE);
 
     const drawFallingStar = (dt: number) => {
       if (fall.wait > 0) {
@@ -166,10 +183,18 @@ export function HeroBackground({ icons }: { icons: React.ReactNode[] }) {
       pointer.strength += (pointer.target - pointer.strength) * 0.07;
 
       for (const s of stars) {
+        if (s.icon) continue;
         // Wrap around just outside the edges so stars never pop in.
         s.x = ((s.x + s.vx * dt + 20 + width + 40) % (width + 40)) - 20;
         s.y = ((s.y + s.vy * dt + 20 + height + 40) % (height + 40)) - 20;
       }
+
+      // Skill stars float around their home spot.
+      const points = stars.map((s) =>
+        s.icon
+          ? { x: s.x + Math.sin(t * 0.3 + s.phase) * ICON_FLOAT, y: s.y + Math.cos(t * 0.23 + s.phase * 2) * ICON_FLOAT }
+          : s
+      );
 
       // Joins two points, stopping short of any skill icon at either end.
       const join = (ax: number, ay: number, bx: number, by: number, gapA: number, gapB: number) => {
@@ -186,17 +211,18 @@ export function HeroBackground({ icons }: { icons: React.ReactNode[] }) {
       ctx.lineWidth = 1;
       ctx.strokeStyle = colors.accent;
       for (let i = 0; i < stars.length; i++) {
-        const a = stars[i];
+        const a = { ...stars[i], ...points[i] };
         const near = pointer.strength * Math.max(0, 1 - Math.hypot(a.x - pointer.x, a.y - pointer.y) / REACH);
         for (let j = i + 1; j < stars.length; j++) {
-          const b = stars[j];
+          const b = points[j];
           const dx = a.x - b.x;
           const dy = a.y - b.y;
           const d2 = dx * dx + dy * dy;
           const link = a.icon ? ICON_LINK : LINK; // icons come first, so only `a` needs checking
           if (d2 > link * link) continue;
-          ctx.globalAlpha = (1 - Math.sqrt(d2) / link) * ((a.icon ? 0.3 : 0.16) + near * 0.5);
-          join(a.x, a.y, b.x, b.y, a.icon ? ICON_GAP : 0, b.icon ? ICON_GAP : 0);
+          ctx.globalAlpha =
+            (1 - Math.sqrt(d2) / link) * ((a.icon ? 0.3 : 0.16) + near * 0.5) * clearance((a.x + b.x) / 2, (a.y + b.y) / 2);
+          join(a.x, a.y, b.x, b.y, a.icon ? ICON_GAP : 0, stars[j].icon ? ICON_GAP : 0);
         }
         if (near > 0.01) {
           ctx.globalAlpha = near * 0.45;
@@ -216,12 +242,12 @@ export function HeroBackground({ icons }: { icons: React.ReactNode[] }) {
         const twinkle = 0.7 + 0.3 * Math.sin(t * 0.9 + s.phase);
         ctx.fillStyle = s.accent ? colors.accent : colors.star;
         if (s.r > 1.4) {
-          ctx.globalAlpha = 0.07 * twinkle;
+          ctx.globalAlpha = 0.07 * twinkle * clearance(s.x, s.y);
           ctx.beginPath();
           ctx.arc(s.x, s.y, s.r * 3, 0, Math.PI * 2);
           ctx.fill();
         }
-        ctx.globalAlpha = (0.3 + s.r * 0.28) * twinkle;
+        ctx.globalAlpha = (0.3 + s.r * 0.28) * twinkle * clearance(s.x, s.y);
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
         ctx.fill();

@@ -15,11 +15,8 @@ const socials = [
   { href: 'mailto:md.farhan.sadik.578@gmail.com', label: 'Email Md. Farhan Sadik', icon: <Mail size={22} /> },
 ];
 
-/** Skills that drift through the background as stars. Phones show only the first 8. */
-const starSkills = [
-  'React', 'Python', 'Angular', 'AWS', 'Next.js', 'Firebase', 'TypeScript', 'Docker',
-  'Node.js', 'PostgreSQL', 'MongoDB', 'Tailwind CSS', 'Git', 'Prisma', 'JavaScript', 'Express.js',
-];
+/** Skills that float in the background as stars. Phones show only the first 4. */
+const starSkills = ['React', 'Python', 'Angular', 'AWS', 'Next.js', 'Firebase', 'TypeScript', 'Docker'];
 const starIcons = starSkills.map((skill) => {
   const Icon = skillIcons[skill];
   return <Icon key={skill} />;
@@ -56,24 +53,30 @@ export function HeroSection() {
           {/* Left Content: no entrance animation. This text is the Largest Contentful
               Paint element, so it must be visible as soon as the HTML arrives. */}
           <ScrollParallax distance={-90} fadeTo={0.15}>
-          <div className="flex flex-col gap-6">
+          <div data-star-quiet className="flex flex-col gap-6">
             <div>
               <span className="inline-block py-1 px-3 rounded-full bg-primary/10 text-primary font-medium text-sm mb-4 border border-primary/20">
                 Available for new opportunities
               </span>
-              <h1 data-star-quiet className="text-5xl md:text-7xl font-bold tracking-tight text-text-primary">
-                Hi, I&apos;m <span className="text-primary">Md. Farhan Sadik</span>
+              {/* Sizes keep the full name on one line at every width */}
+              <h1 className="font-bold tracking-tight text-text-primary">
+                <span className="mb-1 block text-2xl font-semibold tracking-normal text-text-secondary md:text-3xl">
+                  Hi, I&apos;m
+                </span>{' '}
+                <span className="block text-[clamp(2rem,10.5vw,3rem)] leading-[1.1] text-primary sm:text-6xl md:text-7xl lg:text-5xl xl:text-[4.25rem]">
+                  Md. Farhan Sadik
+                </span>
               </h1>
             </div>
             
             <div>
-              <h2 className="text-2xl md:text-3xl font-semibold text-text-secondary">
+              <h2 className="text-2xl md:text-3xl font-semibold text-text-primary">
                 Software Engineer
               </h2>
             </div>
 
             <div>
-              <p data-star-quiet className="text-lg text-text-secondary max-w-xl leading-relaxed">
+              <p className="text-lg text-text-secondary max-w-xl leading-relaxed">
                 I build healthcare web applications at Neeramoy Digital Services, working across the stack with
                 Angular, React, Next.js, Python, Firebase and AWS. Outside work I build things I&apos;m curious about,
                 like an <HeroLink href="https://shoe-bay247.vercel.app/">AI shopping assistant</HeroLink>, a{' '}
@@ -123,8 +126,9 @@ export function HeroSection() {
           {/* Right Content: CSS-only entrance so the photo never waits on JavaScript */}
           <ScrollParallax distance={60} fadeTo={0.5}>
           <div className="flex justify-center relative mt-8 lg:mt-0 animate-hero-photo">
-            <div className="relative w-full max-w-75 sm:max-w-87.5 lg:w-100 h-87.5 sm:h-100 lg:h-125 rounded-2xl overflow-hidden border border-border/50 bg-surface shadow-2xl p-4">
-              <div className="w-full h-full rounded-xl bg-card flex items-center justify-center border border-border/30 overflow-hidden relative">
+            {/* Hairline frame with a soft teal light around it */}
+            <div data-star-quiet className="w-full max-w-75 sm:max-w-87.5 h-100 sm:h-115 lg:h-125">
+              <div className="relative h-full w-full overflow-hidden rounded-2xl border border-primary/30 bg-card shadow-[0_0_70px_-12px_color-mix(in_srgb,var(--primary)_38%,transparent)]">
                 {/* Light Theme Image */}
                 <Image 
                   src="https://res.cloudinary.com/dupf4kmfg/image/upload/v1784715354/farhan_profie_light_wgz6sd.png" 
@@ -132,7 +136,7 @@ export function HeroSection() {
                   fill
                   priority
                   className="object-cover block dark:hidden"
-                  sizes="(max-width: 768px) 100vw, 400px"
+                  sizes="(max-width: 640px) 300px, 375px"
                 />
                 {/* Dark Theme Image */}
                 <Image 
@@ -141,7 +145,7 @@ export function HeroSection() {
                   fill
                   priority
                   className="object-cover hidden dark:block"
-                  sizes="(max-width: 768px) 100vw, 400px"
+                  sizes="(max-width: 640px) 300px, 375px"
                 />
               </div>
             </div>
